@@ -835,7 +835,7 @@
     <section class="hero" id="lookup">
       <div class="eyebrow">IP INTELLIGENCE / 01</div>
       <h1>查一个 IP<br><em><span class="hero-line">中国优先，</span><span class="hero-line">全球回退。</span></em></h1>
-      <p class="lede">输入 IPv4、IPv6 或 CIDR 网段。支持单 IP、整段和历史对照；中国 IPv4 在 IPIP 数据新鲜时优先 IPIP，过期时自动改用 MaxMind 城市兜底，缺城市再回退省库或国家级。当前为本地组合查询，不请求第三方归属地接口。</p>
+      <p class="lede">输入 IPv4、IPv6 或 CIDR 网段。支持单 IP、整段和历史对照；中国 IPv4 在 IPIP 数据新鲜时优先 IPIP，过期时自动改用 MaxMind 城市兜底，缺城市再回退省库或国家级。查询由本站直接读取数据库完成，不请求第三方归属地接口。</p>
 
       <form class="search" id="search-form" novalidate>
         <div class="input-shell">
@@ -969,7 +969,7 @@
             <span class="note-kicker">组合规则</span>
             <p id="routing-rule">中国 IPv4 优先用 IPIP 城市库；IPIP 数据过期时改用 MaxMind 城市兜底；海外 IP 与 IPv6 使用 MaxMind。仍缺城市则用 cn_prov 补省份或回退国家级。</p>
           </div>
-          <div class="note-list">
+          <div class="note-list" id="note-list">
             <div><span>中国 IPv4</span><b>IPIP 优先（新鲜时）</b></div>
             <div><span>海外 IP / IPv6</span><b>MaxMind</b></div>
             <div><span>过期 / 缺城市</span><b>MaxMind / 省库 / 国家级</b></div>
@@ -1059,13 +1059,14 @@
     </section>
 
     <footer class="footer" id="about">
-      <div><b>IP Atlas</b> · 本地组合查询 · <span id="footer-dbs">IPIP + MaxMind GeoLite2 + ASN + cn_prov</span></div>
-      <div id="footer-data-note">数据版本从本地库自动读取；服务仅监听 127.0.0.1。</div>
+      <div><b>IP Atlas</b> · IP 查询工具 · <span id="footer-dbs">IPIP + MaxMind GeoLite2 + ASN + cn_prov</span></div>
+      <div id="footer-data-note">数据版本从数据库自动读取。</div>
     </footer>
   </main>
 </div>
 
-<script src="/app.js" defer></script>
+<script src="./demo-shim.js" defer></script>
+<script src="./app.js" defer></script>
 </body>
 </html>
 

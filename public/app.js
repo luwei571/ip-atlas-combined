@@ -5,6 +5,8 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const HISTORY_KEY = "ip-atlas-combined-history-v1";
   const MAX_HISTORY = 30;
+  const IS_LOCAL_HOST = ["127.0.0.1", "localhost", "::1"].includes(window.location.hostname);
+  const IS_DEMO = Boolean(window.IP_ATLAS_DEMO);
 
   const el = {
     form: $("#search-form"),
@@ -58,6 +60,7 @@
     copyJson: $("#copy-json"),
     copyLink: $("#copy-link"),
     routingRule: $("#routing-rule"),
+    noteList: $("#note-list"),
     dbIpipDate: $("#db-ipip-date"),
     dbMaxmindDate: $("#db-maxmind-date"),
     dbAsnDate: $("#db-asn-date"),
@@ -158,7 +161,7 @@
     el.apiState.classList.remove("warn", "error");
     if (kind === "warn") el.apiState.classList.add("warn");
     if (kind === "error") el.apiState.classList.add("error");
-    el.apiState.querySelector("span").textContent = label || (kind === "error" ? "LOCAL DB ERROR" : kind === "warn" ? "LOCAL DB · WARN" : "LOCAL DB");
+    el.apiState.querySelector("span").textContent = label || (kind === "error" ? (IS_LOCAL_HOST ? "LOCAL DB ERROR" : "DATABASE ERROR") : kind === "warn" ? (IS_LOCAL_HOST ? "LOCAL DB · WARN" : "DATABASE · WARN") : (IS_LOCAL_HOST ? "LOCAL DB" : "DATABASE"));
   }
 
   function showState(name) {
@@ -215,8 +218,46 @@
     el.systemBanner.textContent = text;
   }
 
+  function renderDemoHealth() {
+    const noteCard = $(".note-card");
+    if (noteCard) {
+      const label = noteCard.querySelector(".card-label");
+      if (label) label.textContent = "DATA SOURCE";
+      const sourceState = noteCard.querySelector(".source-state");
+      if (sourceState) sourceState.innerHTML = "<i></i>PUBLIC API";
+      const kicker = noteCard.querySelector(".note-kicker");
+      if (kicker) kicker.textContent = "演示说明";
+    }
+    if (el.noteList) {
+      el.noteList.innerHTML = [
+        "<div><span>托管方式</span><b>GitHub Pages</b></div>",
+        "<div><span>查询方式</span><b>浏览器直连 ipwho.is</b></div>",
+        "<div><span>本地数据库</span><b>演示版未加载</b></div>",
+        "<div><span>特殊地址</span><b>前端本地识别</b></div>",
+        "<div><span>数据流向</span><b>查询 IP 发送至公共 API</b></div>"
+      ].join("");
+    }
+    el.routingRule.textContent = "GitHub Pages 纯前端演示：查询由浏览器直接调用公共 IP API（ipwho.is）完成，不经过本站服务器，也不使用 IPIP / MaxMind 本地数据库；结果可能与本地版存在差异。";
+    const lede = $(".lede");
+    if (lede) {
+      lede.textContent = "输入 IPv4、IPv6 或 CIDR 网段。当前为 GitHub Pages 纯前端演示：查询由浏览器直连公共 IP API 完成，不使用本地 IPIP / MaxMind 数据库；特殊地址仍由浏览器本地识别。";
+    }
+    el.footerDbs.textContent = "ipwho.is 公共 API";
+    el.footerDataNote.textContent = "GitHub Pages 纯前端演示；查询 IP 会发送到 ipwho.is，结果仅供演示参考。";
+    const badge = $("#compare-badge");
+    if (badge) badge.innerHTML = "<i></i>演示数据源";
+    const compareLabel = $("#compare-card .card-label");
+    if (compareLabel) compareLabel.textContent = "DATA SOURCE";
+    setAPIState("ok", "PUBLIC API");
+    renderBanner("当前为 GitHub Pages 纯前端演示，查询由浏览器直连公共 IP API（ipwho.is）完成，不使用本地数据库。", "warn");
+  }
+
   function renderHealth(health) {
     state.health = health;
+    if (IS_DEMO) {
+      renderDemoHealth();
+      return;
+    }
     const db = health.databases || {};
     el.dbIpipDate.textContent = formatDbDate(db.ipip);
     el.dbMaxmindDate.textContent = formatDbDate(db.maxmind);
@@ -240,16 +281,19 @@
       db.maxmind && db.maxmind.ready ? `${db.maxmind.name} ${db.maxmind.build || "日期未知"}` : null,
       db.asn && db.asn.ready ? `${db.asn.name} ${db.asn.build || "日期未知"}` : null
     ].filter(Boolean);
+    const dataLocationNote = "数据版本从本地库自动读取，服务仅监听 127.0.0.1。";
+    const missingDbNote = "未检测到可用数据库；请检查 data 目录，服务仅监听 127.0.0.1。";
     el.footerDataNote.textContent = versions.length
-      ? `${versions.join(" · ")}；数据版本从本地库自动读取，服务仅监听 127.0.0.1。`
-      : "未检测到可用数据库；请检查 data 目录，服务仅监听 127.0.0.1。";
+      ? `${versions.join(" · ")}；${dataLocationNote}`
+      : missingDbNote;
 
+    const statePrefix = "LOCAL DB";
     if (health.status === "degraded") {
-      setAPIState("error", "LOCAL DB · DEGRADED");
+      setAPIState("error", `${statePrefix} · DEGRADED`);
     } else if (health.status === "stale") {
-      setAPIState("warn", "LOCAL DB · STALE");
+      setAPIState("warn", `${statePrefix} · STALE`);
     } else {
-      setAPIState("ok", "LOCAL DB");
+      setAPIState("ok", statePrefix);
     }
 
     const warnings = Array.isArray(health.warnings) ? health.warnings : [];
@@ -262,8 +306,8 @@
       const health = await fetchJSON("/api/health");
       renderHealth(health);
     } catch (error) {
-      setAPIState("error", "LOCAL DB ERROR");
-      renderBanner("本地服务连接失败，请确认 IP Atlas 服务正在运行。", "danger");
+      setAPIState("error", IS_DEMO ? "PUBLIC API ERROR" : "LOCAL DB ERROR");
+      renderBanner(IS_DEMO ? "公共 IP API 连接失败，请稍后刷新重试。" : "本地服务连接失败，请确认 IP Atlas 服务正在运行。", "danger");
     }
   }
 
@@ -305,8 +349,26 @@
       }
     };
 
-    setRow("Ipip", comparison.ipip, selected.includes("IPIP"));
-    setRow("Maxmind", comparison.maxmind, selected === "MAXMIND");
+    if (IS_DEMO) {
+      const ipipLabel = el.compareIpip.querySelector(".compare-head span");
+      if (ipipLabel) ipipLabel.textContent = "本地库";
+      const publicApiLabel = el.compareMaxmind.querySelector(".compare-head span");
+      if (publicApiLabel) publicApiLabel.textContent = "公共 API";
+      el.compareIpip.classList.remove("selected");
+      if (special) {
+        el.compareIpipState.textContent = "未查询";
+        el.compareIpipPlace.textContent = "—";
+        el.compareIpipDetail.textContent = "特殊地址不参与公网库查询";
+      } else {
+        el.compareIpipState.textContent = "未加载";
+        el.compareIpipPlace.textContent = "—";
+        el.compareIpipDetail.textContent = "GitHub Pages 演示版不使用本地数据库";
+      }
+      setRow("Maxmind", comparison.maxmind, true);
+    } else {
+      setRow("Ipip", comparison.ipip, selected.includes("IPIP"));
+      setRow("Maxmind", comparison.maxmind, selected === "MAXMIND");
+    }
 
     el.compareAsn.classList.remove("selected");
     const asnData = comparison.asn;
@@ -317,7 +379,11 @@
     } else if (asnData && asnData.hit) {
       el.compareAsnState.textContent = "已命中";
       el.compareAsnPlace.textContent = `AS${asnData.asn}${asnData.org ? ` · ${asnData.org}` : ""}`;
-      el.compareAsnDetail.textContent = asnData.network ? `网络段 ${asnData.network}` : "ASN 库命中";
+      el.compareAsnDetail.textContent = asnData.network ? `网络段 ${asnData.network}` : (IS_DEMO ? "公共 IP API 返回" : "ASN 库命中");
+    } else if (IS_DEMO) {
+      el.compareAsnState.textContent = "未返回";
+      el.compareAsnPlace.textContent = "—";
+      el.compareAsnDetail.textContent = "公共 IP API 未返回 ASN 信息。";
     } else {
       el.compareAsnState.textContent = state.health && state.health.databases && state.health.databases.asn && state.health.databases.asn.ready ? "未命中" : "未配置";
       el.compareAsnPlace.textContent = "—";
@@ -664,7 +730,7 @@
     updateClearButton();
     setSingleView();
     showState("loading");
-    setResultSource("本地库解析中…");
+    setResultSource(IS_DEMO ? "公共 IP API 解析中…" : "本地库解析中…");
 
     try {
       const query = input
@@ -688,9 +754,9 @@
     } catch (error) {
       if (error && error.name === "AbortError") return;
       if (seq !== state.lookupSeq) return;
-      if (!error || error.status !== 400) setAPIState("error", "LOCAL DB ERROR");
+      if (!error || error.status !== 400) setAPIState("error", IS_DEMO ? "PUBLIC API ERROR" : "LOCAL DB ERROR");
       setResultSource("查询失败");
-      showError(error && error.message ? error.message : "查询失败，请检查本地服务后重试。");
+      showError(error && error.message ? error.message : (IS_DEMO ? "查询失败，请检查网络后重试。" : "查询失败，请检查本地服务后重试。"));
     }
   }
 

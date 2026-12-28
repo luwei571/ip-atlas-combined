@@ -10,6 +10,14 @@
 
 ![IP Atlas 界面截图](docs/screenshot.png)
 
+## 在线演示（GitHub Pages）
+
+- 演示地址：<https://ip.sceau.de/>
+- 演示站由 GitHub Pages 托管，通过 GitHub Actions（`.github/workflows/pages.yml`）发布 `public/` 目录。
+- 纯前端演示模式：仅当页面不在 `127.0.0.1` / `localhost` 时，`public/demo-shim.js` 会接管 `/api/*`，由浏览器直接调用公共 API `https://ipwho.is` 完成查询；不使用本地 IPIP / MaxMind 数据库，结果可能与本地版不同。
+- 隐私提示：查询的 IP 地址会发送到 `ipwho.is`；内网、回环、文档示例等特殊地址仍由浏览器本地识别，不会发出请求。
+- 本地运行仍使用 Node 服务与本地数据库，不受演示适配影响。
+
 ## 功能
 
 - **本地组合查询**：中国 IPv4 优先 IPIP，海外 IPv4 与 IPv6 使用 MaxMind；数据过期或缺城市时自动回退。

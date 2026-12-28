@@ -10,6 +10,14 @@ A local-first IP lookup tool running on `127.0.0.1`. It combines IPIP and MaxMin
 
 ![IP Atlas screenshot](docs/screenshot.png)
 
+## Online Demo (GitHub Pages)
+
+- Demo URL: <https://ip.sceau.de/>
+- The demo is hosted on GitHub Pages and published from `public/` by GitHub Actions (`.github/workflows/pages.yml`).
+- Frontend-only demo mode: only when the page is not served from `127.0.0.1` / `localhost`, `public/demo-shim.js` handles `/api/*` in the browser and calls the public `https://ipwho.is` API directly. It does not use the local IPIP / MaxMind databases, and results may differ from the local version.
+- Privacy note: queried IP addresses are sent to `ipwho.is`. Private, loopback, documentation, and other special addresses are still classified locally in the browser without any request.
+- Local mode keeps using the Node server and local databases; it is unaffected by the demo adapter.
+
 ## Features
 
 - **Local combined lookup**: China IPv4 prefers IPIP, while overseas IPv4 and IPv6 use MaxMind, with automatic fallback when data is stale or city data is missing.
