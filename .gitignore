@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# runtime logs and local archives
+*.log
+ip-atlas-combined-v*.zip
+.env
+
+# third-party / licensed data files are not redistributed in this repository
+data/*.mmdb
+data/cn-prov.bin
+data/cn-prov.txt
+
+# local assets not part of the published project
+preview/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

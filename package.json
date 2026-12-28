@@ -1,0 +1,36 @@
+{
+  "name": "ip-atlas-combined",
+  "version": "1.1.0",
+  "description": "IP Atlas — local IP geolocation tool with IPIP/MaxMind fallback, ASN lookup, CIDR and batch queries.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js"
+  },
+  "keywords": [
+    "ip",
+    "geolocation",
+    "maxmind",
+    "geolite2",
+    "ipip",
+    "asn",
+    "cidr",
+    "local-first"
+  ],
+  "author": "luwei571",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luwei571/ip-atlas-combined.git"
+  },
+  "bugs": {
+    "url": "https://github.com/luwei571/ip-atlas-combined/issues"
+  },
+  "homepage": "https://github.com/luwei571/ip-atlas-combined#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "maxmind": "^5.1.1"
+  }
+}
