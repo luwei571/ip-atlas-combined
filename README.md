@@ -6,6 +6,8 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=nodejs&logoColor=white)](https://nodejs.org/)
 [![Local only](https://img.shields.io/badge/network-127.0.0.1-blue)](http://127.0.0.1:8097/)
 
+**在线演示（GitHub Pages）：<https://ip.sceau.de/>**
+
 一个运行在 `127.0.0.1` 的本地 IP 查询工具：组合 IPIP 与 MaxMind 数据库，支持特殊地址分类、IPv4-mapped IPv6 归一化、ASN / 运营商 / 网络段、CIDR 网段、批量查询、双库对照、历史记录与健康检查。所有归属地查询都在本地完成，页面不加载外部字体、图片或分析脚本。
 
 ![IP Atlas 界面截图](docs/screenshot.png)
@@ -17,6 +19,22 @@
 - 纯前端演示模式：仅当页面不在 `127.0.0.1` / `localhost` 时，`public/demo-shim.js` 会接管 `/api/*`，由浏览器直接调用公共 API `https://ipwho.is` 完成查询；不使用本地 IPIP / MaxMind 数据库，结果可能与本地版不同。
 - 隐私提示：查询的 IP 地址会发送到 `ipwho.is`；内网、回环、文档示例等特殊地址仍由浏览器本地识别，不会发出请求。
 - 本地运行仍使用 Node 服务与本地数据库，不受演示适配影响。
+
+### 演示站自动化
+
+| 工作流 | 文件 | 触发方式 | 内容 |
+|---|---|---|---|
+| Deploy GitHub Pages demo | `.github/workflows/pages.yml` | push `main` / 手动 | 语法检查并部署 `public/` 到 GitHub Pages |
+| Smoke test demo | `.github/workflows/smoke.yml` | GitHub Pages 部署完成后 / 手动 | Playwright 访问 `https://ip.sceau.de/`，验证 `223.5.5.5`、`127.0.0.1`、CIDR、批量查询与控制台无报错，上传截图 artifact；失败时自动创建/更新 Issue |
+| Upstream API check | `.github/workflows/upstream-check.yml` | 每天 01:00 UTC（北京时间 09:00）/ 手动 | 校验 `ipwho.is` 的 IPv4 / IPv6 返回结构、CORS 头与关键字段；失败时自动创建/更新 Issue |
+
+本地也可以运行检查脚本（冒烟测试需要先安装 Playwright：`npm install --no-save --package-lock=false playwright@1.66.1 && npx playwright install chromium`）：
+
+```bash
+npm run check
+npm run check:upstream
+npm run smoke
+```
 
 ## 功能
 

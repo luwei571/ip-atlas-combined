@@ -3,6 +3,7 @@ node_modules/
 
 # runtime logs and local archives
 *.log
+smoke-screenshot.png
 ip-atlas-combined-v*.zip
 .env
 

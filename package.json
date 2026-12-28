@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check public/app.js && node --check public/demo-shim.js"
+    "check": "node --check server.js && node --check public/app.js && node --check public/demo-shim.js && node --check scripts/smoke.mjs && node --check scripts/check-upstream.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check:upstream": "node scripts/check-upstream.mjs"
   },
   "keywords": [
     "ip",

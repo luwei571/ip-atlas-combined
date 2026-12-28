@@ -6,6 +6,8 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=nodejs&logoColor=white)](https://nodejs.org/)
 [![Local only](https://img.shields.io/badge/network-127.0.0.1-blue)](http://127.0.0.1:8097/)
 
+**Live demo (GitHub Pages): <https://ip.sceau.de/>**
+
 A local-first IP lookup tool running on `127.0.0.1`. It combines IPIP and MaxMind databases with special-address classification, IPv4-mapped IPv6 normalization, ASN / organization / network data, CIDR summary, batch lookup, side-by-side database comparison, history, and health checks. All geolocation lookups are resolved locally; the page loads no external fonts, images, or analytics scripts.
 
 ![IP Atlas screenshot](docs/screenshot.png)
@@ -17,6 +19,22 @@ A local-first IP lookup tool running on `127.0.0.1`. It combines IPIP and MaxMin
 - Frontend-only demo mode: only when the page is not served from `127.0.0.1` / `localhost`, `public/demo-shim.js` handles `/api/*` in the browser and calls the public `https://ipwho.is` API directly. It does not use the local IPIP / MaxMind databases, and results may differ from the local version.
 - Privacy note: queried IP addresses are sent to `ipwho.is`. Private, loopback, documentation, and other special addresses are still classified locally in the browser without any request.
 - Local mode keeps using the Node server and local databases; it is unaffected by the demo adapter.
+
+### Demo Automation
+
+| Workflow | File | Trigger | What it does |
+|---|---|---|---|
+| Deploy GitHub Pages demo | `.github/workflows/pages.yml` | push to `main` / manual | Syntax check and deploy `public/` to GitHub Pages |
+| Smoke test demo | `.github/workflows/smoke.yml` | after GitHub Pages deployment / manual | Runs Playwright against `https://ip.sceau.de/`, verifies `223.5.5.5`, `127.0.0.1`, CIDR, batch lookup, and a clean console; uploads a screenshot artifact and opens or updates an Issue on failure |
+| Upstream API check | `.github/workflows/upstream-check.yml` | daily at 01:00 UTC (09:00 Beijing) / manual | Verifies `ipwho.is` IPv4 / IPv6 response schema, CORS header, and key fields; opens or updates an Issue on failure |
+
+Local checks (smoke test requires Playwright: `npm install --no-save --package-lock=false playwright@1.66.1 && npx playwright install chromium`):
+
+```bash
+npm run check
+npm run check:upstream
+npm run smoke
+```
 
 ## Features
 

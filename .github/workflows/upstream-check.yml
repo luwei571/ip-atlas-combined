@@ -1,0 +1,52 @@
+name: Upstream API check
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-check-ipwhois
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check ipwho.is contract
+        run: node scripts/check-upstream.mjs
+
+      - name: Open or update issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="[upstream] ipwho.is 契约巡检失败"
+          EXISTING=$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "in:title upstream ipwho.is" --json number --jq '.[0].number // empty')
+          BODY=$(cat <<EOF
+          公共 IP API ipwho.is 的契约巡检失败，演示站可能受影响。
+
+          - 运行记录：${RUN_URL}
+          - 演示地址：https://ip.sceau.de/
+          - 工作流：${GITHUB_WORKFLOW}
+          EOF
+          )
+          if [ -n "${EXISTING}" ]; then
+            gh issue comment "${EXISTING}" --repo "${GITHUB_REPOSITORY}" --body "${BODY}"
+          else
+            gh issue create --repo "${GITHUB_REPOSITORY}" --title "${TITLE}" --body "${BODY}"
+          fi

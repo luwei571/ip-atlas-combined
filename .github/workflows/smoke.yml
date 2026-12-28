@@ -1,0 +1,88 @@
+name: Smoke test demo
+
+on:
+  workflow_run:
+    workflows:
+      - Deploy GitHub Pages demo
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: smoke-test-ip-sceau
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps chromium
+
+      - name: Run smoke test against https://ip.sceau.de/
+        env:
+          DEMO_URL: https://ip.sceau.de/
+        run: |
+          for attempt in 1 2 3; do
+            echo "Smoke attempt ${attempt}"
+            if node scripts/smoke.mjs; then
+              exit 0
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              exit 1
+            fi
+            sleep 20
+          done
+
+      - name: Upload smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshot
+          path: smoke-screenshot.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Open or update issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          TITLE="[smoke] ip.sceau.de 部署后冒烟失败"
+          EXISTING=$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "in:title smoke ip.sceau.de" --json number --jq '.[0].number // empty')
+          BODY=$(cat <<EOF
+          自动冒烟测试失败，请查看运行日志与截图 artifact。
+
+          - 演示地址：https://ip.sceau.de/
+          - 运行记录：${RUN_URL}
+          - 提交：${COMMIT_SHA}
+          - 工作流：${GITHUB_WORKFLOW}
+          EOF
+          )
+          if [ -n "${EXISTING}" ]; then
+            gh issue comment "${EXISTING}" --repo "${GITHUB_REPOSITORY}" --body "${BODY}"
+          else
+            gh issue create --repo "${GITHUB_REPOSITORY}" --title "${TITLE}" --body "${BODY}"
+          fi
