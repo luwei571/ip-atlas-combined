@@ -248,6 +248,10 @@
     if (badge) badge.innerHTML = "<i></i>演示数据源";
     const compareLabel = $("#compare-card .card-label");
     if (compareLabel) compareLabel.textContent = "DATA SOURCE";
+    const ipipLabel = el.compareIpip.querySelector(".compare-head span");
+    if (ipipLabel) ipipLabel.textContent = "本地库";
+    const publicApiLabel = el.compareMaxmind.querySelector(".compare-head span");
+    if (publicApiLabel) publicApiLabel.textContent = "公共 API";
     setAPIState("ok", "PUBLIC API");
     renderBanner("当前为 GitHub Pages 纯前端演示，查询由浏览器直连公共 IP API（ipwho.is）完成，不使用本地数据库。", "warn");
   }
